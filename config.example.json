@@ -1,0 +1,53 @@
+{
+  "hotkeys": {
+    "toggle_overlay": "ctrl+space",
+    "region_capture": "ctrl+shift+s"
+  },
+  "llm": {
+    "provider_priority": ["groq", "cerebras", "gemini"],
+    "text_provider": "groq",
+    "vision_provider": "gemini",
+    "max_tokens": 1024,
+    "temperature": 0.4,
+    "system_prompt_append": ""
+  },
+  "providers": {
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "api_key_env": "GROQ_API_KEY",
+      "model": "llama-3.3-70b-versatile"
+    },
+    "cerebras": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "api_key_env": "CEREBRAS_API_KEY",
+      "model": "llama3.1-8b"
+    },
+    "gemini": {
+      "api_key_env": "GEMINI_API_KEY",
+      "model": "gemini-2.5-flash"
+    }
+  },
+  "tts": {
+    "enabled": false,
+    "voice": "en-US-AriaNeural"
+  },
+  "pc_control": {
+    "enabled": true,
+    "disabled_tools": [],
+    "allowed_applications": {
+      "notepad": "notepad.exe",
+      "calculator": "calc.exe",
+      "paint": "mspaint.exe"
+    },
+    "mouse_click_requires_confirmation": true,
+    "type_requires_confirmation": true
+  },
+  "ui": {
+    "opacity": 0.92,
+    "glow_width_px": 18
+  },
+  "privacy": {
+    "log_queries": false,
+    "log_tool_calls": true
+  }
+}
