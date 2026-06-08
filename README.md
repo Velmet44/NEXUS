@@ -56,9 +56,10 @@ Text prompts use Groq first, then Cerebras, then Gemini. Prompts with an attache
 ## Controls
 
 - `Ctrl+Space`: show or hide overlay
+- `Ctrl+F`: focus or unfocus the overlay input
 - `Ctrl+Shift+S`: select a screen region and attach it to the next prompt
 - `Enter`: submit typed prompt
-- `Escape`: hide overlay and cancel current work
+- `Escape`: unfocus the input; only the input bar remains interactive and desktop clicks pass through everywhere else
 - Tray icon click: show or hide overlay
 
 ## Architecture

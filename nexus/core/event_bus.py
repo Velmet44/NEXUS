@@ -5,6 +5,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 class EventBus(QObject):
     toggle_overlay = pyqtSignal()
+    toggle_input_focus = pyqtSignal()
     start_region_capture = pyqtSignal()
     submit_prompt = pyqtSignal(str)
     response_delta = pyqtSignal(str)

@@ -35,6 +35,10 @@ class HotkeyDaemon(QObject):
                 self.config.get("hotkeys.region_capture", "ctrl+shift+s"),
                 lambda: self.bus.start_region_capture.emit(),
             )
+            keyboard.add_hotkey(
+                self.config.get("hotkeys.toggle_focus", "ctrl+f"),
+                lambda: self.bus.toggle_input_focus.emit(),
+            )
             self._registered = True
             self.log.info("Global hotkeys registered")
         except Exception:

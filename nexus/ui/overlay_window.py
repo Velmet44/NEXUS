@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from PyQt6.QtCore import QThread, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import QEvent, QThread, QTimer, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QPainter, QPen, QRegion
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from nexus.config import AppConfig
@@ -47,6 +47,7 @@ class OverlayWindow(QWidget):
         self.worker: PromptWorker | None = None
         self.region_selector: RegionSelector | None = None
         self.busy = False
+        self.input_focused = False
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -54,6 +55,7 @@ class OverlayWindow(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setGeometry(QApplication.primaryScreen().geometry())
 
         root = QVBoxLayout(self)
@@ -71,7 +73,10 @@ class OverlayWindow(QWidget):
         self.input_bar.submitted.connect(self.submit_prompt)
         self.input_bar.capture_requested.connect(self.start_region_capture)
         self.input_bar.tts_toggled.connect(self._set_tts_enabled)
+        self.input_bar.input.installEventFilter(self)
+        self.input_bar.installEventFilter(self)
         self.bus.toggle_overlay.connect(self.toggle)
+        self.bus.toggle_input_focus.connect(self.toggle_input_focus)
         self.bus.start_region_capture.connect(self.start_region_capture)
         self.hide()
 
@@ -83,7 +88,17 @@ class OverlayWindow(QWidget):
             self.show()
             self.raise_()
             self.activateWindow()
-            self.input_bar.input.setFocus()
+            self._focus_input()
+
+    def toggle_input_focus(self) -> None:
+        if not self.isVisible():
+            self.show()
+            self._focus_input()
+            return
+        if self.input_focused or self.input_bar.input.hasFocus():
+            self._unfocus_input()
+        else:
+            self._focus_input()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
@@ -96,8 +111,29 @@ class OverlayWindow(QWidget):
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key.Key_Escape:
-            self._cancel_worker()
-            self.hide()
+            self._unfocus_input()
+            event.accept()
+        elif event.key() == Qt.Key.Key_F and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.toggle_input_focus()
+            event.accept()
+
+    def eventFilter(self, watched, event) -> bool:
+        if watched is self.input_bar.input and event.type() == QEvent.Type.KeyPress:
+            if event.key() == Qt.Key.Key_Escape:
+                self._unfocus_input()
+                return True
+            if event.key() == Qt.Key.Key_F and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+                self.toggle_input_focus()
+                return True
+        if event.type() == QEvent.Type.MouseButtonPress:
+            if watched in (self.input_bar, self.input_bar.input):
+                self._focus_input()
+        if watched is self.input_bar.input:
+            if event.type() == QEvent.Type.FocusIn:
+                self.input_focused = True
+            elif event.type() == QEvent.Type.FocusOut:
+                self.input_focused = False
+        return super().eventFilter(watched, event)
 
     def start_region_capture(self) -> None:
         self.hide()
@@ -110,7 +146,7 @@ class OverlayWindow(QWidget):
         self.session.attach_image(image_base64)
         self.response.reset("Image attached. Type a prompt and press Enter.")
         self.show()
-        self.input_bar.input.setFocus()
+        self._focus_input()
 
     def submit_prompt(self, prompt: str) -> None:
         if self.worker and self.worker.isRunning():
@@ -146,3 +182,23 @@ class OverlayWindow(QWidget):
 
     def _set_tts_enabled(self, enabled: bool) -> None:
         self.config.data.setdefault("tts", {})["enabled"] = enabled
+
+    def _focus_input(self) -> None:
+        self.input_focused = True
+        self.clearMask()
+        self.response.show()
+        self.raise_()
+        self.activateWindow()
+        QTimer.singleShot(0, lambda: self.input_bar.input.setFocus(Qt.FocusReason.OtherFocusReason))
+
+    def _unfocus_input(self) -> None:
+        self.input_focused = False
+        self.input_bar.input.clearFocus()
+        self.clearFocus()
+        self.response.hide()
+        QTimer.singleShot(0, self._mask_to_input_bar)
+
+    def _mask_to_input_bar(self) -> None:
+        if self.input_focused or not self.isVisible():
+            return
+        self.setMask(QRegion(self.input_bar.geometry()))

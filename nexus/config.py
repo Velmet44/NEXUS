@@ -22,6 +22,7 @@ PROJECT_ENV_PATHS = [
 DEFAULT_CONFIG: dict[str, Any] = {
     "hotkeys": {
         "toggle_overlay": "ctrl+space",
+        "toggle_focus": "ctrl+f",
         "region_capture": "ctrl+shift+s",
     },
     "llm": {
