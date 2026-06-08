@@ -189,7 +189,8 @@ class OverlayWindow(QWidget):
         self.response.show()
         self.raise_()
         self.activateWindow()
-        QTimer.singleShot(0, lambda: self.input_bar.input.setFocus(Qt.FocusReason.OtherFocusReason))
+        for delay in (0, 50, 150):
+            QTimer.singleShot(delay, self._apply_input_focus)
 
     def _unfocus_input(self) -> None:
         self.input_focused = False
@@ -202,3 +203,12 @@ class OverlayWindow(QWidget):
         if self.input_focused or not self.isVisible():
             return
         self.setMask(QRegion(self.input_bar.geometry()))
+
+    def _apply_input_focus(self) -> None:
+        if not self.isVisible() or not self.input_focused:
+            return
+        self.raise_()
+        self.activateWindow()
+        self.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.input_bar.input.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.input_bar.input.setCursorPosition(len(self.input_bar.input.text()))

@@ -14,12 +14,15 @@ class MockProvider(BaseProvider):
     name = "mock"
     supports_vision = True
 
-    def stream(self, request: PromptRequest) -> Iterator[str]:
+    def stream(self, request: PromptRequest, reason: str | None = None) -> Iterator[str]:
         image_note = " I received an attached image." if request.image_base64 else ""
-        text = (
-            "NEXUS is running in local mock mode because no configured API key is available."
-            f"{image_note} Add GROQ_API_KEY, CEREBRAS_API_KEY, or GEMINI_API_KEY to use live LLM streaming."
-        )
+        if reason:
+            text = f"NEXUS is running in local mock mode because live providers failed: {reason}.{image_note}"
+        else:
+            text = (
+                "NEXUS is running in local mock mode because no configured API key is available."
+                f"{image_note} Add GROQ_API_KEY, CEREBRAS_API_KEY, or GEMINI_API_KEY to use live LLM streaming."
+            )
         for word in text.split(" "):
             yield word + " "
 

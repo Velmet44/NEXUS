@@ -21,7 +21,7 @@ class LLMRouter:
 
     def stream(self, request: PromptRequest) -> Iterator[str]:
         names = self._provider_order(has_image=bool(request.image_base64))
-        last_error: Exception | None = None
+        failures: list[str] = []
         for name in names:
             provider = self.providers[name]
             if request.image_base64 and not provider.supports_vision:
@@ -32,9 +32,11 @@ class LLMRouter:
                 return
             except ProviderError as exc:
                 self.log.warning("Provider %s failed: %s", name, exc)
-                last_error = exc
-        if last_error:
+                failures.append(f"{name}: {exc}")
+        if failures:
             self.log.warning("Falling back to mock provider after failures")
+            yield from self.providers["mock"].stream(request, "; ".join(failures))
+            return
         yield from self.providers["mock"].stream(request)
 
     def _provider_order(self, has_image: bool) -> list[str]:
